@@ -36,7 +36,9 @@
       "owner",
       "tester",
       "developer",
-      "verified"
+      "verified",
+      "staff",
+      "ts"
     ],
     "greninjite": [
       "tester",
