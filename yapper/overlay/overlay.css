@@ -1,0 +1,28 @@
+/* Sizes match LOOK and PAD in desktop/overlayWin.js (the window is sized there). Nothing animates: no GPU work over a game. */
+html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; height: 100%; }
+body { font: 600 14px/1 system-ui, "Segoe UI", -apple-system, sans-serif; color: #fff; user-select: none; cursor: default; }
+#list { box-sizing: border-box; height: 100%; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+html[data-corner^="bottom"] #list { justify-content: flex-end; }
+html[data-corner$="right"] #list { align-items: flex-end; }
+html[data-corner$="left"] #list { align-items: flex-start; }
+
+.row { display: flex; align-items: center; gap: 8px; height: 36px; max-width: 100%; box-sizing: border-box;
+  padding: 0 10px 0 3px; border-radius: 18px; background: rgba(17, 18, 22, 0.78); }
+html[data-corner$="right"] .row { flex-direction: row-reverse; padding: 0 3px 0 10px; }
+.av { flex: none; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  font-size: 13px; color: #fff; box-shadow: 0 0 0 2px transparent; }
+.av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.row.talking .av { box-shadow: 0 0 0 2px #23a55a; }
+.row.talking .nm { color: #fff; }
+.nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #dbdee1; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.ic { flex: none; display: none; gap: 3px; }
+.row.muted .ic, .row.deafened .ic { display: flex; }
+.ic svg { width: 15px; height: 15px; display: none; fill: #f23f43; }
+.row.muted .ic .mic, .row.deafened .ic .ear { display: block; }
+.more { height: 36px; display: flex; align-items: center; padding: 0 12px; border-radius: 18px; background: rgba(17, 18, 22, 0.78); color: #b5bac1; font-size: 13px; }
+
+html[data-size="small"] body { font-size: 12px; }
+html[data-size="small"] #list { gap: 3px; }
+html[data-size="small"] .row, html[data-size="small"] .more { height: 26px; border-radius: 13px; }
+html[data-size="small"] .av { width: 22px; height: 22px; font-size: 10px; }
+html[data-size="small"] .ic svg { width: 12px; height: 12px; }

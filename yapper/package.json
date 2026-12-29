@@ -1,0 +1,15 @@
+{
+  "name": "yapper-desktop",
+  "productName": "Yapper",
+  "version": "1.2.7",
+  "description": "Yapin’ for Windows and Linux",
+  "main": "main.js",
+  "desktopName": "yapper-desktop.desktop",
+  "private": true,
+  "author": "Yapper",
+  "homepage": "https://www.yapper.website",
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "uiohook-napi": "^1.5.5"
+  }
+}

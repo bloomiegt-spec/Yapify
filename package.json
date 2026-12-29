@@ -1,0 +1,72 @@
+{
+  "name": "yapify",
+  "productName": "Yapify",
+  "version": "1.2.7",
+  "description": "Yapify: a desktop app for Yapper with themes, plugins and badges",
+  "author": "Yapify",
+  "homepage": "https://www.yapper.website",
+  "private": true,
+  "main": "yapify-boot.js",
+  "desktopName": "yapify.desktop",
+  "dependencies": {
+    "uiohook-napi": "^1.5.5"
+  },
+  "devDependencies": {
+    "electron": "45.2.1",
+    "electron-builder": "^26.0.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "gg.yapify.app",
+    "productName": "Yapify",
+    "executableName": "Yapify",
+    "copyright": "Yapify",
+    "asar": true,
+    "npmRebuild": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "**/*",
+      "!dist/**",
+      "!.github/**",
+      "!server/**",
+      "!plugins/**",
+      "!themes/**",
+      "!seed.zip",
+      "!*.md"
+    ],
+    "extraResources": [
+      {
+        "from": "plugins",
+        "to": "seed/plugins"
+      },
+      {
+        "from": "themes",
+        "to": "seed/themes"
+      },
+      {
+        "from": "config.json",
+        "to": "seed/config.json"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "portable": {
+      "artifactName": "Yapify.exe"
+    }
+  }
+}
