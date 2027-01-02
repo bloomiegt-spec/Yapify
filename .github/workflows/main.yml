@@ -1,107 +1,39 @@
-
-name: Build Yapify
-
+name: Build Yapify.exe
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [main, master]
     paths-ignore:
-      - README.md
-      - badges.json
+      - 'badges.json'
+      - 'README.md'
   workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
-  build-windows:
-    name: Build Windows
+  windows:
     runs-on: windows-latest
-
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build Windows installer
-        run: npm run dist -- --win nsis --x64 --publish never
-
-      - name: Find installer and create checksum
+      - name: Unpack plugins and themes
+        shell: pwsh
+        run: Expand-Archive -Path seed.zip -DestinationPath . -Force
+      - run: npm install
+      - run: npm run dist
+      - name: Publish the release
         shell: pwsh
         run: |
-          $installer = Get-ChildItem "dist" -Filter "*.exe" -File |
-            Where-Object { $_.Name -notlike "uninstall*" } |
-            Select-Object -First 1
-
-          if (!$installer) {
-            Write-Error "No Windows installer was generated."
-            Get-ChildItem "dist" -Recurse
-            exit 1
+          $m = Select-String -Path yapify-core.js -Pattern "YAPIFY_VERSION = '([0-9.]+)'"
+          $ver = $m.Matches[0].Groups[1].Value
+          $hash = (Get-FileHash dist/Yapify.exe -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path dist/Yapify.exe.sha256 -Value $hash -NoNewline
+          gh release view "v$ver" *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload "v$ver" dist/Yapify.exe dist/Yapify.exe.sha256 --clobber
+          } else {
+            gh release create "v$ver" dist/Yapify.exe dist/Yapify.exe.sha256 --title "Yapify $ver" --notes "Download Yapify.exe below." --target $env:GITHUB_SHA
           }
-
-          Write-Host "Installer: $($installer.Name)"
-
-          $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLower()
-
-          "$hash  $($installer.Name)" |
-            Out-File "$($installer.FullName).sha256" -Encoding ascii
-
-      - name: Upload Windows artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-build
-          path: |
-            dist/*.exe
-            dist/*.exe.sha256
-          if-no-files-found: error
-
-  release:
-    name: Publish GitHub Release
-    needs: build-windows
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Get application version
-        id: version
-        run: |
-          VERSION=$(node -p "require('./package.json').version")
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Download Windows build
-        uses: actions/download-artifact@v4
-        with:
-          name: windows-build
-          path: release
-
-      - name: Publish release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.version.outputs.tag }}
-        shell: bash
-        run: |
-          mapfile -t files < <(find release -maxdepth 1 -type f)
-
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "No release files found."
-            exit 1
-          fi
-
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "${files[@]}" --clobber
-          else
-            gh release create "$TAG" "${files[@]}" \
-              --title "Yapify $TAG" \
-              --generate-notes
-          fi
