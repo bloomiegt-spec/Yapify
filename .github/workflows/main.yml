@@ -1,5 +1,5 @@
 
-name: Yapify Build & Release
+name: Build Yapify
 
 on:
   push:
@@ -7,8 +7,8 @@ on:
       - main
       - master
     paths-ignore:
-      - "README.md"
-      - "badges.json"
+      - README.md
+      - badges.json
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -31,23 +31,48 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build Windows
+      - name: Build Windows executable
         run: npm run dist -- --win --publish never
 
-      - name: Generate checksum
+      - name: Inspect and checksum Windows build
         shell: pwsh
         run: |
-          Get-FileHash "dist/Yapify.exe" -Algorithm SHA256 |
-            ForEach-Object { "$($_.Hash.ToLower())  Yapify.exe" } |
-            Out-File -Encoding ascii "dist/Yapify.exe.sha256"
+          if (!(Test-Path "dist")) {
+            Write-Error "Build failed: dist folder does not exist."
+            exit 1
+          }
+
+          Write-Host "=== BUILD OUTPUT ==="
+
+          $files = Get-ChildItem "dist" -Recurse -File
+
+          $files | ForEach-Object {
+            Write-Host "$($_.FullName) ($($_.Length) bytes)"
+          }
+
+          $executables = $files | Where-Object {
+            $_.Extension -eq ".exe"
+          }
+
+          if (!$executables) {
+            Write-Error "No Windows executable was generated."
+            exit 1
+          }
+
+          foreach ($exe in $executables) {
+            $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+
+            "$hash  $($exe.Name)" |
+              Out-File -FilePath "$($exe.FullName).sha256" -Encoding ascii
+
+            Write-Host "Created checksum for $($exe.Name)"
+          }
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
           name: windows-build
-          path: |
-            dist/Yapify.exe
-            dist/Yapify.exe.sha256
+          path: dist/
           if-no-files-found: error
 
   build-linux:
@@ -58,12 +83,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Install Linux dependencies
+      - name: Install Linux build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -88,10 +113,22 @@ jobs:
       - name: Build Linux
         run: npm run dist -- --linux AppImage deb --publish never
 
-      - name: Generate checksums
+      - name: Inspect and checksum Linux build
         run: |
+          echo "=== BUILD OUTPUT ==="
+          find dist -maxdepth 3 -type f -print
+
           cd dist
-          sha256sum *.AppImage *.deb > SHA256SUMS
+
+          shopt -s nullglob
+          files=( *.AppImage *.deb )
+
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No Linux packages were generated."
+            exit 1
+          fi
+
+          sha256sum "${files[@]}" > SHA256SUMS
 
       - name: Upload Linux artifacts
         uses: actions/upload-artifact@v4
@@ -115,44 +152,42 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Get version
+      - name: Get application version
         id: version
-        shell: bash
         run: |
           VERSION=$(node -e "
             const fs = require('fs');
-            const source = fs.readFileSync('yapify-core.js', 'utf8');
-            const match = source.match(/YAPIFY_VERSION\s*=\s*['\"]([^'\"]+)/);
-            if (!match) process.exit(1);
-            console.log(match[1]);
+            const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            console.log(p.version);
           ")
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Download Windows artifacts
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Download Windows build
         uses: actions/download-artifact@v4
         with:
           name: windows-build
           path: release
 
-      - name: Download Linux artifacts
+      - name: Download Linux build
         uses: actions/download-artifact@v4
         with:
           name: linux-build
           path: release
 
-      - name: Publish GitHub Release
+      - name: Show release files
+        run: find release -type f -print
+
+      - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          TAG="v${{ steps.version.outputs.version }}"
-
-          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload "$TAG" release/* \
-              --repo "${{ github.repository }}" \
-              --clobber
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/* --clobber
           else
             gh release create "$TAG" release/* \
-              --repo "${{ github.repository }}" \
               --title "Yapify $TAG" \
               --generate-notes
           fi
