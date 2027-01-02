@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const YAPIFY_VERSION = '0.9.29';
+const YAPIFY_VERSION = '0.9.30';
 const MAX_FILE = 2 * 1024 * 1024;
 
 function readMeta(src, fallback) {
