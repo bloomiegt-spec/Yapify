@@ -31,104 +31,41 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build Windows
-        run: npm run dist -- --win --publish never
+      - name: Build Windows installer
+        run: npm run dist -- --win nsis --x64 --publish never
 
-      - name: Create Windows checksum
+      - name: Find installer and create checksum
         shell: pwsh
         run: |
-          $executables = Get-ChildItem -Path "dist" -Filter "*.exe" -File
+          $installer = Get-ChildItem "dist" -Filter "*.exe" -File |
+            Where-Object { $_.Name -notlike "uninstall*" } |
+            Select-Object -First 1
 
-          if (!$executables) {
+          if (!$installer) {
             Write-Error "No Windows installer was generated."
+            Get-ChildItem "dist" -Recurse
             exit 1
           }
 
-          foreach ($exe in $executables) {
-            $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          Write-Host "Installer: $($installer.Name)"
 
-            "$hash  $($exe.Name)" |
-              Out-File -FilePath "$($exe.FullName).sha256" -Encoding ascii
+          $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLower()
 
-            Write-Host "Checksum created: $($exe.Name)"
-          }
+          "$hash  $($installer.Name)" |
+            Out-File "$($installer.FullName).sha256" -Encoding ascii
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
           name: windows-build
-          path: dist/
-          if-no-files-found: error
-
-  build-linux:
-    name: Build Linux
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Install Linux build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libx11-dev \
-            libx11-xcb-dev \
-            libxt-dev \
-            libxtst-dev \
-            libxkbfile-dev \
-            libxkbcommon-dev \
-            libxcb1-dev \
-            libxrandr-dev \
-            libxinerama-dev \
-            libxcursor-dev \
-            libxi-dev \
-            libxext-dev \
-            build-essential \
-            python3
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build Linux
-        run: npm run dist -- --linux AppImage deb --publish never
-
-      - name: Create Linux checksums
-        shell: bash
-        run: |
-          cd dist
-
-          shopt -s nullglob
-          files=( *.AppImage *.deb )
-
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "No Linux packages were generated."
-            exit 1
-          fi
-
-          sha256sum "${files[@]}" > SHA256SUMS
-
-      - name: Upload Linux artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: linux-build
           path: |
-            dist/*.AppImage
-            dist/*.deb
-            dist/SHA256SUMS
+            dist/*.exe
+            dist/*.exe.sha256
           if-no-files-found: error
 
   release:
     name: Publish GitHub Release
-    needs:
-      - build-windows
-      - build-linux
-
+    needs: build-windows
     runs-on: ubuntu-latest
 
     steps:
@@ -138,12 +75,7 @@ jobs:
       - name: Get application version
         id: version
         run: |
-          VERSION=$(node -e "
-            const fs = require('fs');
-            const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-            console.log(p.version);
-          ")
-
+          VERSION=$(node -p "require('./package.json').version")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
@@ -153,40 +85,18 @@ jobs:
           name: windows-build
           path: release
 
-      - name: Download Linux build
-        uses: actions/download-artifact@v4
-        with:
-          name: linux-build
-          path: release
-
-      - name: Prepare release files
-        shell: bash
-        run: |
-          mkdir -p release-assets
-
-          find release -maxdepth 1 -type f \( \
-            -name "*.exe" -o \
-            -name "*.exe.sha256" -o \
-            -name "*.AppImage" -o \
-            -name "*.deb" -o \
-            -name "SHA256SUMS" \
-          \) -exec cp {} release-assets/ \;
-
-          echo "=== FINAL RELEASE FILES ==="
-          find release-assets -maxdepth 1 -type f -printf '%f\n'
-
-          if [ -z "$(find release-assets -maxdepth 1 -type f -print -quit)" ]; then
-            echo "No release files found."
-            exit 1
-          fi
-
-      - name: Create or update GitHub Release
+      - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
         shell: bash
         run: |
-          mapfile -t files < <(find release-assets -maxdepth 1 -type f)
+          mapfile -t files < <(find release -maxdepth 1 -type f)
+
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No release files found."
+            exit 1
+          fi
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" --clobber
