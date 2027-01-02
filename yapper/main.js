@@ -30,12 +30,17 @@ const ICON = path.join(__dirname, 'build', 'icon.png');
 const PRIMARY = app.requestSingleInstanceLock();
 if (!PRIMARY) app.quit();
 
-if (PRIMRARY) [
+if (PRIMARY) {
   try {
-  require('../yapify-main').start(app.getVersion());
-  console.log('working');
-} catch (err) {
-  console.error('Its being a meanie to me WAHHHHHHHHHH')
+    require('../yapify-main').start(app.getVersion());
+    console.log('[Yapify] Working!');
+  } catch (err) {
+    console.error('[Yapify] Its being a meanie to me WAHHHHHHHHHH', err);
+  }
+}
+
+
+  
 // Settings the site can change (Settings -> Desktop app), kept in settings.json next to zoom.json.
 const DEFAULTS = {
   closeToTray: true,     // closing the window keeps Yapin' in the tray (off: closing quits)
