@@ -34,29 +34,23 @@ jobs:
       - name: Build Windows
         run: npm run dist -- --win --publish never
 
-      - name: Inspect and checksum Windows build
+      - name: Create Windows checksum
         shell: pwsh
         run: |
-          $files = Get-ChildItem "dist" -Recurse -File
-
-          Write-Host "=== WINDOWS BUILD OUTPUT ==="
-          $files | ForEach-Object {
-            Write-Host "$($_.FullName) ($($_.Length) bytes)"
-          }
-
-          $executables = $files | Where-Object {
-            $_.Extension -eq ".exe"
-          }
+          $executables = Get-ChildItem -Path "dist" -Filter "*.exe" -File
 
           if (!$executables) {
-            Write-Error "No Windows executable was generated."
+            Write-Error "No Windows installer was generated."
             exit 1
           }
 
           foreach ($exe in $executables) {
             $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+
             "$hash  $($exe.Name)" |
               Out-File -FilePath "$($exe.FullName).sha256" -Encoding ascii
+
+            Write-Host "Checksum created: $($exe.Name)"
           }
 
       - name: Upload Windows artifacts
@@ -104,12 +98,11 @@ jobs:
       - name: Build Linux
         run: npm run dist -- --linux AppImage deb --publish never
 
-      - name: Inspect and checksum Linux build
+      - name: Create Linux checksums
+        shell: bash
         run: |
-          echo "=== LINUX BUILD OUTPUT ==="
-          find dist -maxdepth 3 -type f -print
-
           cd dist
+
           shopt -s nullglob
           files=( *.AppImage *.deb )
 
@@ -166,21 +159,34 @@ jobs:
           name: linux-build
           path: release
 
+      - name: Prepare release files
+        shell: bash
+        run: |
+          mkdir -p release-assets
+
+          find release -maxdepth 1 -type f \( \
+            -name "*.exe" -o \
+            -name "*.exe.sha256" -o \
+            -name "*.AppImage" -o \
+            -name "*.deb" -o \
+            -name "SHA256SUMS" \
+          \) -exec cp {} release-assets/ \;
+
+          echo "=== FINAL RELEASE FILES ==="
+          find release-assets -maxdepth 1 -type f -printf '%f\n'
+
+          if [ -z "$(find release-assets -maxdepth 1 -type f -print -quit)" ]; then
+            echo "No release files found."
+            exit 1
+          fi
+
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
         shell: bash
         run: |
-          mapfile -t files < <(find release -type f)
-
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "No release files found."
-            exit 1
-          fi
-
-          echo "=== FILES TO UPLOAD ==="
-          printf '%s\n' "${files[@]}"
+          mapfile -t files < <(find release-assets -maxdepth 1 -type f)
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" --clobber
