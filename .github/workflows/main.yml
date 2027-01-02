@@ -1,14 +1,11 @@
-
 name: Build Yapify.exe
 
 on:
   push:
-    branches:
-      - main
-      - master
+    branches: [main, master]
     paths-ignore:
-      - badges.json
-      - README.md
+      - 'badges.json'
+      - 'README.md'
   workflow_dispatch:
 
 permissions:
@@ -23,11 +20,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
 
@@ -38,25 +33,27 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Build Windows EXE
+      - name: Build Yapify.exe
         run: npm run dist
 
       - name: Verify build
         shell: pwsh
         run: |
           if (!(Test-Path "dist/Yapify.exe")) {
-            Write-Host "Build output:"
-            if (Test-Path "dist") {
-              Get-ChildItem dist -Recurse
-            }
+            Get-ChildItem dist -Recurse
             throw "Yapify.exe was not generated."
           }
 
-      - name: Publish the release
+      - name: Publish GitHub Release
         shell: pwsh
         run: |
           $m = Select-String -Path yapify-core.js -Pattern "YAPIFY_VERSION = '([0-9.]+)'"
+          if (!$m.Matches.Count) {
+            throw "Could not find YAPIFY_VERSION."
+          }
+
           $ver = $m.Matches[0].Groups[1].Value
+
           $hash = (Get-FileHash dist/Yapify.exe -Algorithm SHA256).Hash.ToLower()
           Set-Content -Path dist/Yapify.exe.sha256 -Value $hash -NoNewline
 
