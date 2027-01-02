@@ -1,4 +1,4 @@
-```javascript
+
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -107,4 +107,3 @@ exports.register = function register({ ipcMain, dataDir, configDir, trusted }) {
     } catch (err) { return { ok: false, error: String(err.message || err) }; }
   });
 };
-```
