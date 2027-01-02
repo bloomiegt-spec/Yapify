@@ -48,7 +48,6 @@
     expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', popout: 'M14 4h6v6M20 4l-9 9M18 14v6H4V4h6', image: 'M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M8 9h.01',
     pick: 'M12 3v4M12 17v4M3 12h4M17 12h4M12 12h.01', badge: 'M12 2l2.4 2.1 3.2-.2.9 3.1 2.7 1.7-1.1 3 1.1 3-2.7 1.7-.9 3.1-3.2-.2L12 22l-2.4-2.1-3.2.2-.9-3.1L2.8 15.3l1.1-3-1.1-3 2.7-1.7.9-3.1 3.2.2z',
   };
-  /** Yapify.icon(name, size) -> an <svg> element (currentColor). Unknown names give the puzzle piece. */
   function icon(name, size) {
     const px = Math.round(size || 16);
     const d = ICONS[name] || ICONS.puzzle;
@@ -88,14 +87,12 @@
     const list = Array.from(root.querySelectorAll('textarea,[contenteditable="true"],[role="textbox"]')).filter((el) => !el.closest('.settings,.yf-panel,[data-yf]') && el.offsetParent !== null);
     return list[list.length - 1] || null;
   }
-  /** Sets a text box's value so Yapper's own code notices (a plain .value = is ignored by React). */
   function setValue(el, text) {
     if (el.isContentEditable) { el.focus(); document.execCommand('selectAll'); document.execCommand('insertText', false, text); return; }
     const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
     Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, text);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   }
-  /** Wraps the current selection of a text box in `before`/`after` (e.g. ** and **), keeping Yapper's state in sync. */
   function wrapSelection(el, before, after) {
     el.focus();
     if (el.isContentEditable) {
@@ -107,7 +104,6 @@
     setValue(el, v.slice(0, a) + before + v.slice(a, b) + after + v.slice(b));
     el.setSelectionRange(a + before.length, b + before.length);
   }
-  /** A click-to-pick tool: shows what is under the mouse and copies a short outline of the clicked element. */
   function inspect() {
     const box = h('div', { 'data-yf': '1', style: 'position:fixed;z-index:2147483646;pointer-events:none;border:2px solid #ff4fa0;background:#ff4fa022;border-radius:4px' });
     const tip = h('div', { 'data-yf': '1', class: 'yf-toast', style: 'left:16px;right:auto;bottom:16px;pointer-events:none' }, 'Click an element to copy its structure. Esc to cancel.');
@@ -270,7 +266,6 @@ ${HOME_SEL}>.yf-home-icon{display:block;width:100%;height:100%;object-fit:cover;
         return () => el.remove();
       },
       settings: { get: (key) => getSetting(p, key), set: (key, value) => setSetting(p, key, value), onChange: (f) => run.listeners.push(f) },
-      /** Calls cb(element) once for every element matching selector, now and whenever new ones appear. Returns a stop function. */
       observe(selector, cb) {
         const o = { selector, cb, seen: new WeakSet(), p };
         observers.push(o);
@@ -754,7 +749,6 @@ ${HOME_SEL}>.yf-home-icon{display:block;width:100%;height:100%;object-fit:cover;
     version: VERSION,
     inspect, icon, messages, composer,
     open: () => activate('info'),
-    /** Lists images/svgs near the top of the page and near search boxes, to pick the right LOGO_SEL. */
     debug() {
       const out = [];
       document.querySelectorAll('img,svg').forEach((el) => {
