@@ -1,12 +1,14 @@
-```yaml
+
 name: Build Yapify.exe
 
 on:
   push:
-    branches: [main, master]
+    branches:
+      - main
+      - master
     paths-ignore:
-      - 'badges.json'
-      - 'README.md'
+      - badges.json
+      - README.md
   workflow_dispatch:
 
 permissions:
@@ -15,14 +17,17 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       GH_TOKEN: ${{ github.token }}
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
           node-version: 22
 
@@ -30,17 +35,20 @@ jobs:
         shell: pwsh
         run: Expand-Archive -Path seed.zip -DestinationPath . -Force
 
-      - run: npm install
+      - name: Install dependencies
+        run: npm install
 
       - name: Build Windows EXE
-        run: npm run dist -- --win portable
+        run: npm run dist
 
       - name: Verify build
         shell: pwsh
         run: |
           if (!(Test-Path "dist/Yapify.exe")) {
             Write-Host "Build output:"
-            Get-ChildItem dist -Recurse
+            if (Test-Path "dist") {
+              Get-ChildItem dist -Recurse
+            }
             throw "Yapify.exe was not generated."
           }
 
@@ -51,10 +59,11 @@ jobs:
           $ver = $m.Matches[0].Groups[1].Value
           $hash = (Get-FileHash dist/Yapify.exe -Algorithm SHA256).Hash.ToLower()
           Set-Content -Path dist/Yapify.exe.sha256 -Value $hash -NoNewline
+
           gh release view "v$ver" *> $null
+
           if ($LASTEXITCODE -eq 0) {
             gh release upload "v$ver" dist/Yapify.exe dist/Yapify.exe.sha256 --clobber
           } else {
             gh release create "v$ver" dist/Yapify.exe dist/Yapify.exe.sha256 --title "Yapify $ver" --notes "Download Yapify.exe below." --target $env:GITHUB_SHA
           }
-```
