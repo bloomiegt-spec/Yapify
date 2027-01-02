@@ -28,48 +28,24 @@
     "verified": {
       "label": "Yapify Verified",
       "desc": "Verified Yapify user",
-      "icon": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23ff6b9d%22%20d%3D%22M12%201.5l2.6%201.9%203.2-.2%201%203.1%202.6%201.9-1%203.1%201%203.1-2.6%201.9-1%203.1-3.2-.2L12%2022.5l-2.6-1.9-3.2.2-1-3.1L2.6%2015.8l1-3.1-1-3.1%202.6-1.9%201-3.1%203.2.2z%22%2F%3E%3Cpath%20d%3D%22M8%2012.2l2.8%202.8%205.2-5.6%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.2%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"
+      "icon": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23ff6b9d%22%20d%3D%22M12%201.5l2.6%201.9%203.2-.2%201%203.1%202.6%201.9-1%203.1%201%203.1-2.6%201.9-1%203.1-3.2-.2L12%2022.5l-2.6-1.9-3.2.2-1-3.1L2.6%2015.8l1-3.1-1-3.1%202.6-1.9%201-3.1%203.2.2z%22%2F%3E%3Cpath%20d%3D%22M8%2012.2l2.8%202.8%205.2-5.6%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.2%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E"
     },
     "goated": {
-      "label": "Goated Person"
-      "desc": "A badge for people who deserve glaze"
+      "label": "Goated Person",
+      "desc": "A badge for people who deserve glaze",
       "icon": "https://user59473.na.imgto.link/public/20270102/2905ef5cda74f3aee5d47ab0-simple-flat-vector-icon-photoroom.avif?__imgto_raw=1"
-    },
+    }
   },
   "users": {
-    "karkmus": [
-      "owner",
-      "developer",
-      "verified",
-    ],
-    "greninjite": [
-      "tester",
-      "staff"
-    ],
-    "vxl": [
-      "tester"
-    ],
-    "horns": [
-      "tester"
-    ],
-    "frejablehhh": [
-      "tester"
-    ],
-    "eus": [
-      "ts"
-    ],
-    "Nyu": [
-      "ts",
-      "goated"
-    ],
-    "hoes": [
-      "ts"
-    ],
-    "Wie": [
-      "ts"
-    ],
-    "Mikaila": [
-      "ts"
-    ],
+    "karkmus": ["owner", "developer", "verified"],
+    "greninjite": ["tester", "staff"],
+    "vxl": ["tester"],
+    "horns": ["tester"],
+    "frejablehhh": ["tester"],
+    "eus": ["ts"],
+    "nyu": ["ts", "goated"],
+    "hoes": ["ts"],
+    "wie": ["ts"],
+    "mikaila": ["ts"]
   }
 }
