@@ -17,5 +17,20 @@
   },
   "dependencies": {
     "uiohook-napi": "^1.5.5"
+  },
+  "build": {
+    "appId": "gg.yapify.desktop",
+    "productName": "Yapify",
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "Yapify.exe"
+    }
   }
 }
