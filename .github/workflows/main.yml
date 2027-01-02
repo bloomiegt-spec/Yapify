@@ -1,39 +1,139 @@
-name: Build Yapify.exe
+
+name: Yapify Build & Release
+
 on:
   push:
-    branches: [main, master]
+    branches:
+      - main
+      - master
     paths-ignore:
-      - 'badges.json'
-      - 'README.md'
+      - "README.md"
+      - "badges.json"
   workflow_dispatch:
+
 permissions:
   contents: write
+
 jobs:
-  windows:
+  build-windows:
+    name: Build Windows
     runs-on: windows-latest
-    env:
-      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      GH_TOKEN: ${{ github.token }}
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Unpack plugins and themes
-        shell: pwsh
-        run: Expand-Archive -Path seed.zip -DestinationPath . -Force
-      - run: npm install
-      - run: npm run dist
-      - name: Publish the release
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Windows
+        run: npm run dist -- --win
+
+      - name: Get version
+        id: version
         shell: pwsh
         run: |
-          $m = Select-String -Path yapify-core.js -Pattern "YAPIFY_VERSION = '([0-9.]+)'"
-          $ver = $m.Matches[0].Groups[1].Value
-          $hash = (Get-FileHash dist/Yapify.exe -Algorithm SHA256).Hash.ToLower()
-          Set-Content -Path dist/Yapify.exe.sha256 -Value $hash -NoNewline
-          gh release view "v$ver" *> $null
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload "v$ver" dist/Yapify.exe dist/Yapify.exe.sha256 --clobber
+          $content = Get-Content "yapify-core.js" -Raw
+          if ($content -match 'YAPIFY_VERSION\s*=\s*["'']([^"'']+)') {
+            "version=$($Matches[1])" >> $env:GITHUB_OUTPUT
           } else {
-            gh release create "v$ver" dist/Yapify.exe dist/Yapify.exe.sha256 --title "Yapify $ver" --notes "Download Yapify.exe below." --target $env:GITHUB_SHA
+            throw "Could not find YAPIFY_VERSION"
           }
+
+      - name: Generate checksum
+        shell: pwsh
+        run: |
+          Get-FileHash "dist/Yapify.exe" -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  Yapify.exe" } |
+            Out-File -Encoding ascii "dist/Yapify.exe.sha256"
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-build
+          path: |
+            dist/Yapify.exe
+            dist/Yapify.exe.sha256
+
+  build-linux:
+    name: Build Linux
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Linux
+        run: npm run dist -- --linux AppImage deb
+
+      - name: Generate checksums
+        run: |
+          cd dist
+          sha256sum *.AppImage *.deb > SHA256SUMS
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-build
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+            dist/SHA256SUMS
+
+  release:
+    name: Publish Release
+    needs:
+      - build-windows
+      - build-linux
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-build
+          path: release
+
+      - name: Download Linux artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-build
+          path: release
+
+      - name: Get version
+        id: version
+        run: |
+          VERSION=$(grep -oP 'YAPIFY_VERSION\s*=\s*["\x27]\K[^"\x27]+' yapify-core.js || true)
+          if [ -z "$VERSION" ]; then
+            echo "Could not find YAPIFY_VERSION"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout source for version
+        uses: actions/checkout@v4
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v${{ steps.version.outputs.version }}" \
+            release/* \
+            --repo "${{ github.repository }}" \
+            --title "Yapify v${{ steps.version.outputs.version }}" \
+            --generate-notes
