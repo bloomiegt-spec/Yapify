@@ -15,7 +15,7 @@ const DEFAULT = {
     verified: {
       label: 'Yapify Verified',
       desc: 'Verified Yapify user',
-      icon: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23ff6b9d%22%20d%3D%22M12%201.5l2.6%201.9%203.2-.2%201%203.1%202.6%201.9-1%203.1%201%203.1-2.6%201.9-1%203.1-3.2-.2L12%2022.5l-2.6-1.9-3.2.2-1-3.1L2.6%2015.8l1-3.1-1-3.1%202.6-1.9%201-3.1%203.2.2z%22%2F%3E%3Cpath%20d%3D%22M8%2012.2l2.8%202.8%205.2-5.6%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.2%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E'
+      icon: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpolygon%20points%3D%2212.00%2C1.80%2014.17%2C3.89%2017.10%2C3.17%2017.94%2C6.06%2020.83%2C6.90%2020.11%2C9.83%2022.20%2C12.00%2020.11%2C14.17%2020.83%2C17.10%2017.94%2C17.94%2017.10%2C20.83%2014.17%2C20.11%2012.00%2C22.20%209.83%2C20.11%206.90%2C20.83%206.06%2C17.94%203.17%2C17.10%203.89%2C14.17%201.80%2C12.00%203.89%2C9.83%203.17%2C6.90%206.06%2C6.06%206.90%2C3.17%209.83%3.89%22%20fill%3D%22%23ff6b9d%22%20stroke%3D%22%23ff6b9d%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20d%3D%22M7.6%2012.3l3%203%206.2-6.6%22%2F%3E%3C%2Fsvg%3E'
     },
     tester: {
       label: 'Beta Tester',
@@ -57,29 +57,27 @@ const DEFAULT = {
   }
 };
 
-function clean(data) {
-  if (!data || typeof data !== 'object') {
+function clean(d) {
+  const out = { badges: {}, users: {} };
+
+  if (!d || typeof d !== 'object') {
     return JSON.parse(JSON.stringify(DEFAULT));
   }
 
-  const out = { badges: {}, users: {} };
+  for (const [id, b] of Object.entries(d.badges || {})) {
+    if (!/^[\w-]{1,32}$/.test(id) || !b) continue;
 
-  for (const [id, badge] of Object.entries(data.badges || {})) {
-    if (!/^[\w-]{1,32}$/.test(id) || !badge || typeof badge !== 'object') {
-      continue;
-    }
-
-    const icon = String(badge.icon || '');
+    const icon = String(b.icon || '');
 
     out.badges[id] = {
-      label: String(badge.label || id).slice(0, 40),
-      desc: String(badge.desc || '').slice(0, 80),
+      label: String(b.label || id).slice(0, 40),
+      desc: String(b.desc || '').slice(0, 80),
       icon: /^(https:\/\/|data:image\/)/.test(icon) ? icon : ''
     };
   }
 
-  for (const [username, ids] of Object.entries(data.users || {})) {
-    const name = String(username)
+  for (const [u, ids] of Object.entries(d.users || {})) {
+    const name = String(u)
       .trim()
       .toLowerCase()
       .replace(/^@/, '')
@@ -88,157 +86,125 @@ function clean(data) {
     if (name && Array.isArray(ids)) {
       out.users[name] = ids
         .map(String)
-        .filter((id) => Object.prototype.hasOwnProperty.call(out.badges, id));
+        .filter((i) => Object.prototype.hasOwnProperty.call(out.badges, i));
     }
   }
 
   return out;
 }
 
-exports.register = function register({ ipcMain, dataDir, configDir, trusted }) {
+exports.register = function register({
+  ipcMain,
+  dataDir,
+  configDir,
+  trusted
+}) {
   const draftFile = path.join(dataDir, 'badges-draft.json');
   const cacheFile = path.join(dataDir, 'badges-cache.json');
-  const iconFile = path.join(dataDir, 'badges-icons.json');
   const tokenFile = path.join(dataDir, 'badges-token.bin');
+  const iconFile = path.join(dataDir, 'badges-icons.json');
 
-  const readJson = (file) => {
+  const readJson = (f) => {
     try {
-      return JSON.parse(fs.readFileSync(file, 'utf8'));
+      return JSON.parse(fs.readFileSync(f, 'utf8'));
     } catch (_) {
       return null;
     }
   };
 
-  const cfg = () => readJson(path.join(configDir, 'config.json')) || {};
+  const cfg = () =>
+    readJson(path.join(configDir, 'config.json')) || {};
 
   const repoInfo = () => {
-    const config = cfg();
-    const valid = /^[\w.-]+\/[\w.-]+$/.test(config.badgesRepo || '');
+    const c = cfg();
+    const ok = /^[\w.-]+\/[\w.-]+$/.test(c.badgesRepo || '');
 
-    return valid
+    return ok
       ? {
-          repo: config.badgesRepo,
-          branch: config.badgesBranch || 'main'
+          repo: c.badgesRepo,
+          branch: c.badgesBranch || 'main'
         }
       : null;
   };
 
   const remoteUrl = () => {
-    const config = cfg();
-    const repo = repoInfo();
+    const c = cfg();
+    const r = repoInfo();
 
-    if (repo) {
-      return `https://raw.githubusercontent.com/${repo.repo}/${repo.branch}/badges.json`;
-    }
-
-    return /^https:\/\//.test(config.badgesUrl || '')
-      ? config.badgesUrl
-      : '';
+    return r
+      ? `https://raw.githubusercontent.com/${r.repo}/${r.branch}/badges.json`
+      : (/^https:\/\//.test(c.badgesUrl || '') ? c.badgesUrl : '');
   };
 
-  let refreshPromise = null;
-
   async function refresh() {
-    if (refreshPromise) return refreshPromise;
+    const url = remoteUrl();
 
-    refreshPromise = (async () => {
-      const url = remoteUrl();
-
-      if (!url) return false;
-
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 10000);
-
-      try {
-        const separator = url.includes('?') ? '&' : '?';
-
-        const response = await net.fetch(
-          url + separator + 't=' + Date.now(),
-          {
-            cache: 'no-store',
-            signal: controller.signal
-          }
-        );
-
-        if (!response.ok) {
-          console.warn('[Yapify] Badge fetch failed:', response.status);
-          return false;
-        }
-
-        const json = await response.json();
-
-        if (
-          !json ||
-          typeof json !== 'object' ||
-          !json.badges ||
-          typeof json.badges !== 'object' ||
-          !json.users ||
-          typeof json.users !== 'object'
-        ) {
-          console.warn('[Yapify] Invalid remote badges.json');
-          return false;
-        }
-
-        const cleaned = clean(json);
-
-        fs.writeFileSync(cacheFile, JSON.stringify(cleaned));
-
-        console.log(
-          '[Yapify] Updated remote badges:',
-          Object.keys(cleaned.badges).length,
-          'badges,',
-          Object.keys(cleaned.users).length,
-          'users'
-        );
-
-        return true;
-      } catch (error) {
-        console.warn('[Yapify] Badge refresh failed:', error.message || error);
-        return false;
-      } finally {
-        clearTimeout(timeout);
-      }
-    })();
+    if (!url) return false;
 
     try {
-      return await refreshPromise;
-    } finally {
-      refreshPromise = null;
+      const res = await net.fetch(
+        url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(),
+        { cache: 'no-store' }
+      );
+
+      if (!res.ok) {
+        console.warn('[Yapify] Badge fetch failed:', res.status);
+        return false;
+      }
+
+      const json = await res.json();
+
+      if (
+        !json ||
+        typeof json !== 'object' ||
+        !json.badges ||
+        typeof json.users !== 'object'
+      ) {
+        console.warn('[Yapify] Invalid remote badges.json');
+        return false;
+      }
+
+      fs.writeFileSync(cacheFile, JSON.stringify(clean(json)));
+
+      console.log('[Yapify] Remote badges updated.');
+      return true;
+    } catch (error) {
+      console.warn('[Yapify] Badge refresh failed:', error);
+      return false;
     }
   }
 
-  async function inlineIcons(data) {
+  async function inlineIcons(d) {
     const cache = readJson(iconFile) || {};
     let changed = false;
 
-    for (const badge of Object.values(data.badges)) {
-      if (!badge.icon.startsWith('https://')) continue;
+    for (const b of Object.values(d.badges)) {
+      if (!b.icon.startsWith('https://')) continue;
 
-      if (!cache[badge.icon]) {
+      if (!cache[b.icon]) {
         try {
-          const response = await net.fetch(badge.icon);
+          const res = await net.fetch(b.icon);
 
-          if (!response.ok) continue;
+          if (!res.ok) continue;
 
-          const buffer = Buffer.from(await response.arrayBuffer());
+          const buf = Buffer.from(await res.arrayBuffer());
 
-          if (buffer.length < 1500000) {
-            const type = (
-              response.headers.get('content-type') || 'image/png'
-            ).split(';')[0];
-
-            cache[badge.icon] =
-              'data:' + type + ';base64,' + buffer.toString('base64');
+          if (buf.length < 1500000) {
+            cache[b.icon] =
+              'data:' +
+              ((res.headers.get('content-type') || 'image/png').split(';')[0]) +
+              ';base64,' +
+              buf.toString('base64');
 
             changed = true;
           }
         } catch (_) {
-
+          // Offline: keep the original icon URL.
         }
       }
 
-      if (cache[badge.icon]) {
-        badge.src = cache[badge.icon];
+      if (cache[b.icon]) {
+        b.src = cache[b.icon];
       }
     }
 
@@ -246,98 +212,117 @@ exports.register = function register({ ipcMain, dataDir, configDir, trusted }) {
       try {
         fs.writeFileSync(iconFile, JSON.stringify(cache));
       } catch (_) {
-
+        // Icon cache is optional.
       }
     }
 
-    return data;
+    return d;
   }
+
+  // The owner editor can still use its local draft.
+  const effective = () =>
+    clean(readJson(draftFile) || readJson(cacheFile) || DEFAULT);
 
   const getToken = () => {
     try {
-      return safeStorage.decryptString(fs.readFileSync(tokenFile));
+      return safeStorage.decryptString(
+        fs.readFileSync(tokenFile)
+      );
     } catch (_) {
       return '';
     }
   };
 
-  ipcMain.handle('yapify:badges-get', async (event) => {
-    if (!trusted(event)) return null;
+  // Public badge data and owner-editor data are returned separately.
+  ipcMain.handle('yapify:badges-get', async (e) => {
+    if (!trusted(e)) return null;
 
-    await refresh();
+    await Promise.race([
+      refresh(),
+      new Promise((resolve) => setTimeout(resolve, 4000))
+    ]);
 
-    const publicData = clean(readJson(cacheFile) || DEFAULT);
+    const publicData = clean(
+      readJson(cacheFile) || DEFAULT
+    );
 
-    const localDraft = readJson(draftFile);
-    const editorData = localDraft ? clean(localDraft) : publicData;
+    const editorData = effective();
 
     return {
       data: await inlineIcons(editorData),
       publicData: await inlineIcons(
         JSON.parse(JSON.stringify(publicData))
       ),
-      draft: !!localDraft,
+      draft: !!readJson(draftFile),
       canPublish: !!repoInfo(),
       hasToken: !!getToken()
     };
   });
 
-  ipcMain.handle('yapify:badges-save', (event, data) => {
-    if (!trusted(event)) return false;
+  ipcMain.handle('yapify:badges-save', (e, d) => {
+    if (!trusted(e)) return false;
 
     try {
-      fs.writeFileSync(draftFile, JSON.stringify(clean(data)));
+      fs.writeFileSync(
+        draftFile,
+        JSON.stringify(clean(d))
+      );
+
       return true;
     } catch (_) {
       return false;
     }
   });
 
-  ipcMain.handle('yapify:badges-discard', (event) => {
-    if (!trusted(event)) return false;
+  ipcMain.handle('yapify:badges-discard', (e) => {
+    if (!trusted(e)) return false;
 
     try {
       fs.unlinkSync(draftFile);
     } catch (_) {
-
+      // No draft to discard.
     }
 
     return true;
   });
 
-  ipcMain.handle('yapify:badges-token', (event, token) => {
-    if (!trusted(event)) return false;
+  ipcMain.handle('yapify:badges-token', (e, t) => {
+    if (!trusted(e)) return false;
     if (!safeStorage.isEncryptionAvailable()) return false;
 
-    token = String(token || '').trim();
+    t = String(t || '').trim();
 
-    if (!token) {
+    if (!t) {
       try {
         fs.unlinkSync(tokenFile);
       } catch (_) {
-
+        // No saved token.
       }
 
       return true;
     }
 
     try {
-      fs.writeFileSync(tokenFile, safeStorage.encryptString(token));
+      fs.writeFileSync(
+        tokenFile,
+        safeStorage.encryptString(t)
+      );
+
       return true;
     } catch (_) {
       return false;
     }
   });
 
-  ipcMain.handle('yapify:badges-publish', async (event, data) => {
-    if (!trusted(event)) {
+  ipcMain.handle('yapify:badges-publish', async (e, d) => {
+    if (!trusted(e)) {
       return { ok: false, error: 'untrusted' };
     }
 
-    const repo = repoInfo();
+    const r = repoInfo();
     const token = getToken();
 
-    if (!repo) {
+    if (!r) {
       return {
         ok: false,
         error: 'Set "badgesRepo" (owner/repo) in config.json first.'
@@ -351,8 +336,9 @@ exports.register = function register({ ipcMain, dataDir, configDir, trusted }) {
       };
     }
 
-    const cleaned = clean(data);
-    const api = `https://api.github.com/repos/${repo.repo}/contents/badges.json`;
+    const data = clean(d);
+    const api =
+      `https://api.github.com/repos/${r.repo}/contents/badges.json`;
 
     const headers = {
       Authorization: 'Bearer ' + token,
@@ -364,58 +350,62 @@ exports.register = function register({ ipcMain, dataDir, configDir, trusted }) {
     try {
       let sha;
 
-      const current = await net.fetch(
-        api + '?ref=' + encodeURIComponent(repo.branch),
+      const cur = await net.fetch(
+        api + '?ref=' + encodeURIComponent(r.branch),
         { headers }
       );
 
-      if (current.ok) {
-        sha = (await current.json()).sha;
-      } else if (current.status !== 404) {
-        return { ok: false, error: 'GitHub ' + current.status };
+      if (cur.ok) {
+        sha = (await cur.json()).sha;
+      } else if (cur.status !== 404) {
+        return {
+          ok: false,
+          error: 'GitHub ' + cur.status
+        };
       }
 
-      const response = await net.fetch(api, {
+      const put = await net.fetch(api, {
         method: 'PUT',
         headers,
         body: JSON.stringify({
           message: 'Update badges',
-          branch: repo.branch,
+          branch: r.branch,
           sha,
           content: Buffer.from(
-            JSON.stringify(cleaned, null, 2)
+            JSON.stringify(data, null, 2)
           ).toString('base64')
         })
       });
 
-      if (!response.ok) {
+      if (!put.ok) {
         return {
           ok: false,
           error:
-            'GitHub ' + response.status +
+            'GitHub ' +
+            put.status +
             (
-              response.status === 401 ||
-              response.status === 403 ||
-              response.status === 404
+              put.status === 401 ||
+              put.status === 403 ||
+              put.status === 404
                 ? ' (token or permissions)'
                 : ''
             )
         };
       }
 
-      fs.writeFileSync(cacheFile, JSON.stringify(cleaned));
+      fs.writeFileSync(cacheFile, JSON.stringify(data));
 
       try {
         fs.unlinkSync(draftFile);
       } catch (_) {
-
+        // No draft to remove.
       }
 
       return { ok: true };
-    } catch (error) {
+    } catch (err) {
       return {
         ok: false,
-        error: String(error.message || error)
+        error: String(err.message || err)
       };
     }
   });
