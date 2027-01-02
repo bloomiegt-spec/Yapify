@@ -1,4 +1,6 @@
+```yaml
 name: Build Yapify.exe
+
 on:
   push:
     branches: [main, master]
@@ -6,24 +8,42 @@ on:
       - 'badges.json'
       - 'README.md'
   workflow_dispatch:
+
 permissions:
   contents: write
+
 jobs:
   windows:
     runs-on: windows-latest
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       GH_TOKEN: ${{ github.token }}
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
       - name: Unpack plugins and themes
         shell: pwsh
         run: Expand-Archive -Path seed.zip -DestinationPath . -Force
+
       - run: npm install
-      - run: npm run dist
+
+      - name: Build Windows EXE
+        run: npm run dist -- --win portable
+
+      - name: Verify build
+        shell: pwsh
+        run: |
+          if (!(Test-Path "dist/Yapify.exe")) {
+            Write-Host "Build output:"
+            Get-ChildItem dist -Recurse
+            throw "Yapify.exe was not generated."
+          }
+
       - name: Publish the release
         shell: pwsh
         run: |
@@ -37,3 +57,4 @@ jobs:
           } else {
             gh release create "v$ver" dist/Yapify.exe dist/Yapify.exe.sha256 --title "Yapify $ver" --notes "Download Yapify.exe below." --target $env:GITHUB_SHA
           }
+```
