@@ -1,3 +1,4 @@
+```javascript
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -5,9 +6,13 @@ const { safeStorage, net } = require('electron');
 
 const DEFAULT = {
   badges: {
-    owner: { label: 'Owner', desc: 'Yapify owner', icon: 'https://user59473.na.imgto.link/public/20261122/47f5671ca238164a84d0e024-israel-3.avif' },
-    verified: { label: 'Yapify Verified', desc: 'Verified Yapify user', icon: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpolygon%20points%3D%2212.00%2C1.80%2014.17%2C3.89%2017.10%2C3.17%2017.94%2C6.06%2020.83%2C6.90%2020.11%2C9.83%2022.20%2C12.00%2020.11%2C14.17%2020.83%2C17.10%2017.94%2C17.94%2017.10%2C20.83%2014.17%2C20.11%2012.00%2C22.20%209.83%2C20.11%206.90%2C20.83%206.06%2C17.94%203.17%2C17.10%203.89%2C14.17%201.80%2C12.00%203.89%2C9.83%203.17%2C6.90%206.06%2C6.06%206.90%2C3.17%209.83%2C3.89%22%20fill%3D%22%23ff6b9d%22%20stroke%3D%22%23ff6b9d%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20d%3D%22M7.6%2012.3l3%203%206.2-6.6%22%2F%3E%3C%2Fsvg%3E' },
-    tester: { label: 'Beta Tester', desc: 'Yapify beta tester', icon: 'https://cdn3.emoji.gg/emojis/6722-tester.png' },
+    owner: { label: 'Owner', desc: 'Yapify owner', icon: 'https://i.ibb.co/ymzLb43W/change-the-black-crown-Photoroom.png' },
+    verified: { label: 'Yapify Verified', desc: 'Verified Yapify user', icon: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpolygon%20points%3D%2212.00%2C1.80%2014.17%2C3.89%2017.10%2C3.17%2017.94%2C6.06%2020.83%2C6.90%2020.11%2C9.83%2022.20%2C12.00%2020.11%2C14.17%2020.83%2C17.10%2017.94%2C17.94%2017.10%2C20.83%2014.17%2C20.11%2012.00%2C22.20%209.83%2C20.11%206.90%2C20.83%206.06%2C17.94%203.17%2C17.10%203.89%2C14.17%201.80%2C12.00%203.89%2C9.83%203.17%2C6.90%206.06%2C6.06%206.90%2C3.17%209.83%2C3.89%22%20fill%3D%22%23ff6b9d%22%20stroke%3D%22%23ff6b9d%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20d%3D%22M7.6%2012.3l3%203%206.2-6.6%22%2F%3E%3C%2Fsvg%3E' },
+    tester: { label: 'Beta Tester', desc: 'Yapify beta tester', icon: 'https://user59473.na.imgto.link/public/20261229/f36e971c23347276c7ba9517-images-1-photoroom.avif?__imgto_raw=1' },
+    developer: { label: 'Developer', desc: 'Yapify Developer', icon: 'https://user59473.na.imgto.link/public/20261229/0ab884edb5f83b577b003b95-image-photoroom-2.avif?__imgto_raw=1' },
+    staff: { label: 'Staff', desc: 'Staff for Yapify!', icon: 'https://i.ibb.co/dvxmGF0/homeworkdirartifactsyapify-moderator-icon.png' },
+    ts: { label: 'Trial Staff', desc: 'Trial staff for Yapify!', icon: 'https://i.ibb.co/J8ZgcmL/homeworkdirartifactsyapify-trial-mod-icon.png' },
+    goated: { label: 'Goated Person', desc: 'A badge for people who deserve glaze', icon: 'https://user59473.na.imgto.link/public/20270102/2905ef5cda74f3aee5d47ab0-simple-flat-vector-icon-photoroom.avif?__imgto_raw=1' },
   },
   users: {
   karkmus: ['owner', 'developer', 'verified'],
@@ -16,10 +21,10 @@ const DEFAULT = {
   horns: ['tester'],
   frejablehhh: ['tester'],
   eus: ['ts'],
-  Nyu: ['ts'],
+  nyu: ['ts', 'goated'],
   hoes: ['ts'],
-  Wie: ['ts'],
-  Mikaila: ['ts']
+  wie: ['ts'],
+  mikaila: ['ts']
 },
 };
 
@@ -102,3 +107,4 @@ exports.register = function register({ ipcMain, dataDir, configDir, trusted }) {
     } catch (err) { return { ok: false, error: String(err.message || err) }; }
   });
 };
+```
