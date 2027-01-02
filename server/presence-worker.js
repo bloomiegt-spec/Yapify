@@ -1,5 +1,4 @@
-// Yapify presence server: a tiny free Cloudflare Worker that remembers "who is listening to what" for a few minutes.
-// Deploy steps are in README.txt. It stores only: username, song title, artist, and when the song ends.
+
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' } });
 const NAME = /^[\w.-]{1,40}$/;
 
