@@ -34,17 +34,6 @@ jobs:
       - name: Build Windows
         run: npm run dist -- --win
 
-      - name: Get version
-        id: version
-        shell: pwsh
-        run: |
-          $content = Get-Content "yapify-core.js" -Raw
-          if ($content -match 'YAPIFY_VERSION\s*=\s*["'']([^"'']+)') {
-            "version=$($Matches[1])" >> $env:GITHUB_OUTPUT
-          } else {
-            throw "Could not find YAPIFY_VERSION"
-          }
-
       - name: Generate checksum
         shell: pwsh
         run: |
@@ -59,6 +48,7 @@ jobs:
           path: |
             dist/Yapify.exe
             dist/Yapify.exe.sha256
+          if-no-files-found: error
 
   build-linux:
     name: Build Linux
@@ -68,17 +58,34 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libx11-dev \
+            libx11-xcb-dev \
+            libxtst-dev \
+            libxkbfile-dev \
+            libxkbcommon-dev \
+            libxcb1-dev \
+            libxrandr-dev \
+            libxinerama-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libxext-dev \
+            build-essential \
+            python3
+
       - name: Install dependencies
         run: npm ci
 
       - name: Build Linux
-        run: npm run dist -- --linux AppImage deb
+        run: npm run dist -- --linux AppImage deb --publish never
 
       - name: Generate checksums
         run: |
@@ -93,15 +100,33 @@ jobs:
             dist/*.AppImage
             dist/*.deb
             dist/SHA256SUMS
+          if-no-files-found: error
 
   release:
-    name: Publish Release
+    name: Publish GitHub Release
     needs:
       - build-windows
       - build-linux
+
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Get version
+        id: version
+        shell: bash
+        run: |
+          VERSION=$(node -e "
+            const fs = require('fs');
+            const source = fs.readFileSync('yapify-core.js', 'utf8');
+            const match = source.match(/YAPIFY_VERSION\s*=\s*['\"]([^'\"]+)/);
+            if (!match) process.exit(1);
+            console.log(match[1]);
+          ")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
       - name: Download Windows artifacts
         uses: actions/download-artifact@v4
         with:
@@ -114,25 +139,19 @@ jobs:
           name: linux-build
           path: release
 
-      - name: Get version
-        id: version
-        run: |
-          VERSION=$(grep -oP 'YAPIFY_VERSION\s*=\s*["\x27]\K[^"\x27]+' yapify-core.js || true)
-          if [ -z "$VERSION" ]; then
-            echo "Could not find YAPIFY_VERSION"
-            exit 1
-          fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout source for version
-        uses: actions/checkout@v4
-
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "v${{ steps.version.outputs.version }}" \
-            release/* \
-            --repo "${{ github.repository }}" \
-            --title "Yapify v${{ steps.version.outputs.version }}" \
-            --generate-notes
+          TAG="v${{ steps.version.outputs.version }}"
+
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/* \
+              --repo "${{ github.repository }}" \
+              --clobber
+          else
+            gh release create "$TAG" release/* \
+              --repo "${{ github.repository }}" \
+              --title "Yapify $TAG" \
+              --generate-notes
+          fi
