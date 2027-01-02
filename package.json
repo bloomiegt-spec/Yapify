@@ -7,7 +7,7 @@
     "name": "Yapify",
     "email": "diddy_fuck_linux@epsteinmail.com"
   },
-  "main": "yapper/main.js",
+  "main": "yapify-boot.js"
   "scripts": {
     "dist": "electron-builder"
   },
