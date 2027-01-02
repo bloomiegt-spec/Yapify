@@ -34,10 +34,8 @@
   "users": {
     "karkmus": [
       "owner",
-      "tester",
       "developer",
       "verified",
-      "staff",
     ],
     "greninjite": [
       "tester",
@@ -51,6 +49,21 @@
     ],
     "frejablehhh": [
       "tester"
+    ],
+    "eus": [
+      "ts"
+    ],
+    "Nyu": [
+      "ts"
+    ],
+    "hoes": [
+      "ts"
+    ],
+    "Wie": [
+      "ts"
+    ],
+    "Mikaila": [
+      "ts"
     ],
   }
 }
