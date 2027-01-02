@@ -9,7 +9,18 @@ const DEFAULT = {
     verified: { label: 'Yapify Verified', desc: 'Verified Yapify user', icon: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpolygon%20points%3D%2212.00%2C1.80%2014.17%2C3.89%2017.10%2C3.17%2017.94%2C6.06%2020.83%2C6.90%2020.11%2C9.83%2022.20%2C12.00%2020.11%2C14.17%2020.83%2C17.10%2017.94%2C17.94%2017.10%2C20.83%2014.17%2C20.11%2012.00%2C22.20%209.83%2C20.11%206.90%2C20.83%206.06%2C17.94%203.17%2C17.10%203.89%2C14.17%201.80%2C12.00%203.89%2C9.83%203.17%2C6.90%206.06%2C6.06%206.90%2C3.17%209.83%2C3.89%22%20fill%3D%22%23ff6b9d%22%20stroke%3D%22%23ff6b9d%22%20stroke-width%3D%221.6%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20d%3D%22M7.6%2012.3l3%203%206.2-6.6%22%2F%3E%3C%2Fsvg%3E' },
     tester: { label: 'Beta Tester', desc: 'Yapify beta tester', icon: 'https://cdn3.emoji.gg/emojis/6722-tester.png' },
   },
-  users: { karkmus: ['owner', 'verified'], greninjite: ['tester'], krimsonek: ['tester'], vxl: ['tester'] },
+  users: {
+  karkmus: ['owner', 'developer', 'verified'],
+  greninjite: ['tester', 'staff'],
+  vxl: ['tester'],
+  horns: ['tester'],
+  frejablehhh: ['tester'],
+  eus: ['ts'],
+  Nyu: ['ts'],
+  hoes: ['ts'],
+  Wie: ['ts'],
+  Mikaila: ['ts']
+},
 };
 
 function clean(d) {
