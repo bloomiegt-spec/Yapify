@@ -32,7 +32,7 @@ jobs:
         run: npm ci
 
       - name: Build Windows
-        run: npm run dist -- --win
+        run: npm run dist -- --win --publish never
 
       - name: Generate checksum
         shell: pwsh
@@ -69,6 +69,7 @@ jobs:
           sudo apt-get install -y \
             libx11-dev \
             libx11-xcb-dev \
+            libxt-dev \
             libxtst-dev \
             libxkbfile-dev \
             libxkbcommon-dev \
