@@ -556,7 +556,7 @@ ${HOME_SEL}>.yf-home-icon{display:block;width:100%;height:100%;object-fit:cover;
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   async function getBadges() {
     if (!N || !N.badgesGet) return;
-    try { const r = await N.badgesGet(); if (r && r.data) { BD = r.data; BMETA = r; console.log('[Yapify] badges loaded:', Object.keys(BD.users).length, 'users'); document.querySelectorAll('.yf-bicon,[data-yfadd]').forEach((x) => x.remove()); schedule(); } } catch (_) { /* offline */ }
+    try { const r = await N.badgesGet(); if (r && r.data) { BD = r.publicData || r.data; BMETA = r; console.log('[Yapify] badges loaded:', Object.keys(BD.users).length, 'users'); document.querySelectorAll('.yf-bicon,[data-yfadd]').forEach((x) => x.remove()); schedule(); } } catch (_) { /* offline */ }
   }
   if (N && N.badgesGet) { getBadges(); bdTimer = setInterval(getBadges, 10 * 60 * 1000); }
   const badgeImg = (b) => b.src || b.icon || A.icon || '';
