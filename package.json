@@ -1,7 +1,12 @@
+
 {
   "name": "yapify",
   "version": "0.9.27",
   "description": "Yapify desktop application",
+  "author": {
+    "name": "Yapify",
+    "email": "diddy_fuck_linux@epsteinmail.com"
+  },
   "main": "yapify-main.js",
   "scripts": {
     "dist": "electron-builder"
