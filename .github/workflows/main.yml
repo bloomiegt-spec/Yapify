@@ -31,21 +31,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build Windows executable
+      - name: Build Windows
         run: npm run dist -- --win --publish never
 
       - name: Inspect and checksum Windows build
         shell: pwsh
         run: |
-          if (!(Test-Path "dist")) {
-            Write-Error "Build failed: dist folder does not exist."
-            exit 1
-          }
-
-          Write-Host "=== BUILD OUTPUT ==="
-
           $files = Get-ChildItem "dist" -Recurse -File
 
+          Write-Host "=== WINDOWS BUILD OUTPUT ==="
           $files | ForEach-Object {
             Write-Host "$($_.FullName) ($($_.Length) bytes)"
           }
@@ -61,11 +55,8 @@ jobs:
 
           foreach ($exe in $executables) {
             $hash = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
-
             "$hash  $($exe.Name)" |
               Out-File -FilePath "$($exe.FullName).sha256" -Encoding ascii
-
-            Write-Host "Created checksum for $($exe.Name)"
           }
 
       - name: Upload Windows artifacts
@@ -115,11 +106,10 @@ jobs:
 
       - name: Inspect and checksum Linux build
         run: |
-          echo "=== BUILD OUTPUT ==="
+          echo "=== LINUX BUILD OUTPUT ==="
           find dist -maxdepth 3 -type f -print
 
           cd dist
-
           shopt -s nullglob
           files=( *.AppImage *.deb )
 
@@ -176,18 +166,26 @@ jobs:
           name: linux-build
           path: release
 
-      - name: Show release files
-        run: find release -type f -print
-
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
+        shell: bash
         run: |
+          mapfile -t files < <(find release -type f)
+
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No release files found."
+            exit 1
+          fi
+
+          echo "=== FILES TO UPLOAD ==="
+          printf '%s\n' "${files[@]}"
+
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" release/* --clobber
+            gh release upload "$TAG" "${files[@]}" --clobber
           else
-            gh release create "$TAG" release/* \
+            gh release create "$TAG" "${files[@]}" \
               --title "Yapify $TAG" \
               --generate-notes
           fi
