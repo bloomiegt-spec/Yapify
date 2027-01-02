@@ -1,3 +1,4 @@
+```yaml
 name: Build Yapify.exe
 
 on:
@@ -17,7 +18,6 @@ jobs:
 
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      GH_TOKEN: ${{ github.token }}
 
     steps:
       - uses: actions/checkout@v4
@@ -44,23 +44,31 @@ jobs:
             throw "Yapify.exe was not generated."
           }
 
-      - name: Publish GitHub Release
+      - name: Get version and checksum
+        id: release
         shell: pwsh
         run: |
-          $m = Select-String -Path yapify-core.js -Pattern "YAPIFY_VERSION = '([0-9.]+)'"
-          if (!$m.Matches.Count) {
-            throw "Could not find YAPIFY_VERSION."
-          }
-
-          $ver = $m.Matches[0].Groups[1].Value
-
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          $ver = $package.version
           $hash = (Get-FileHash dist/Yapify.exe -Algorithm SHA256).Hash.ToLower()
+
           Set-Content -Path dist/Yapify.exe.sha256 -Value $hash -NoNewline
 
-          gh release view "v$ver" *> $null
+          "tag=v$ver" >> $env:GITHUB_OUTPUT
+          "version=$ver" >> $env:GITHUB_OUTPUT
 
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload "v$ver" dist/Yapify.exe dist/Yapify.exe.sha256 --clobber
-          } else {
-            gh release create "v$ver" dist/Yapify.exe dist/Yapify.exe.sha256 --title "Yapify $ver" --notes "Download Yapify.exe below." --target $env:GITHUB_SHA
-          }
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release.outputs.tag }}
+          name: Yapify ${{ steps.release.outputs.version }}
+          body: Download Yapify.exe below.
+          files: |
+            dist/Yapify.exe
+            dist/Yapify.exe.sha256
+          overwrite_files: true
+          make_latest: true
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+```
